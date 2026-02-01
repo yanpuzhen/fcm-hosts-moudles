@@ -1,0 +1,69 @@
+name: Build and Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set Version
+        id: version
+        # Use tag name if triggered by tag, otherwise use date
+        run: |
+          if [[ $GITHUB_REF == refs/tags/* ]]; then
+            VERSION=${GITHUB_REF#refs/tags/v}
+          else
+            VERSION="18.0.$(date +'%Y%m%d')"
+          fi
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          echo "Version: $VERSION"
+
+      - name: Update module.prop
+        run: |
+          sed -i "s/^version=.*/version=${{ env.VERSION }}/" module.prop
+          # versionCode logic: if version is X.Y.YYYYMMDD, extract YYYYMMDD. Simple fallback to date.
+          DATE_CODE=$(date +'%Y%m%d')
+          sed -i "s/^versionCode=.*/versionCode=${DATE_CODE}/" module.prop
+          cat module.prop
+
+      - name: Build Zip
+        run: |
+          # Use linux zip which uses standard forward slashes and preserves LF
+          zip -r systemless-fcm-hosts-${{ env.VERSION }}.zip \
+            module.prop \
+            service.sh \
+            customize.sh \
+            hosts \
+            module.json \
+            LICENSE \
+            README.md \
+            changelog.md \
+            webroot \
+            META-INF
+
+      - name: Release
+        uses: softprops/action-gh-release@v1
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: systemless-fcm-hosts-${{ env.VERSION }}.zip
+          body_path: changelog.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Artifact (for testing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: systemless-fcm-hosts
+          path: systemless-fcm-hosts-${{ env.VERSION }}.zip

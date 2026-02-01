@@ -1,0 +1,7 @@
+id=systemless-fcm-hosts
+name=Systemless FCM Hosts (Dynamic)
+version=18.0.20250201
+versionCode=20250201
+author=yanpuzhen
+description=A systemless module that dynamically updates FCM hosts from GitHub every hour. Features KernelSU WebUI support.
+updateJson=https://raw.githubusercontent.com/yanpuzhen/fcm-hosts-moudles/main/module.json

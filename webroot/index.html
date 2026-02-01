@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FCM Hosts Status</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f5f5f7;
+            color: #1d1d1f;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .status-item {
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .label {
+            color: #86868b;
+            font-weight: 500;
+        }
+        .value {
+            font-weight: 600;
+        }
+        .status-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.875rem;
+        }
+        .status-success {
+            background-color: #e5f9e7;
+            color: #1b5e20;
+        }
+        .status-fail {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+        .refresh-btn {
+            margin-top: 1.5rem;
+            background-color: #0071e3;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            width: 100%;
+            transition: background-color 0.2s;
+        }
+        .refresh-btn:hover {
+            background-color: #0077ed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>FCM Hosts Status</h1>
+        
+        <div class="status-item">
+            <span class="label">状态</span>
+            <span id="status" class="value">加载中...</span>
+        </div>
+        
+        <div class="status-item">
+            <span class="label">最后更新</span>
+            <span id="lastUpdate" class="value">-</span>
+        </div>
+        
+        <div class="status-item">
+            <span class="label">IP 数量</span>
+            <span id="ipCount" class="value">-</span>
+        </div>
+
+        <button class="refresh-btn" onclick="fetchStatus()">刷新状态</button>
+    </div>
+
+    <script>
+        async function fetchStatus() {
+            try {
+                // Add timestamp to prevent caching
+                const response = await fetch('status.json?t=' + new Date().getTime());
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                const data = await response.json();
+                
+                updateUI(data);
+            } catch (error) {
+                console.error('Error fetching status:', error);
+                document.getElementById('status').innerHTML = '<span class="status-badge status-fail">读取失败</span>';
+            }
+        }
+
+        function updateUI(data) {
+            const statusEl = document.getElementById('status');
+            const lastUpdateEl = document.getElementById('lastUpdate');
+            const ipCountEl = document.getElementById('ipCount');
+
+            if (data.status === 'success') {
+                statusEl.innerHTML = '<span class="status-badge status-success">正常</span>';
+            } else {
+                statusEl.innerHTML = '<span class="status-badge status-fail">失败</span>';
+            }
+
+            lastUpdateEl.textContent = data.last_update || '未知';
+            ipCountEl.textContent = data.ip_count !== undefined ? data.ip_count : '0';
+        }
+
+        // Initial fetch
+        fetchStatus();
+        
+        // Auto refresh every 30 seconds
+        setInterval(fetchStatus, 30000);
+    </script>
+</body>
+</html>
